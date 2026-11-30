@@ -2,13 +2,14 @@ import { useState } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search } from "lucide-react";
+import { ChevronRight, Plus, Search } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { hasActionPermission } from "@/lib/permissions";
 import { useProducts } from "@/hooks/api/useProducts";
 import { useProductTraces, type ProductTrace } from "@/hooks/api/useProductTraces";
 import { TIPOS_ANALISE } from "@/lib/analysis-data";
-import { TraceCard } from "@/components/traces/TraceCard";
+import { fmtReceita } from "@/lib/receita-laje";
+import { proporcaoTraco } from "@/lib/trace-catalog";
 import { TraceFormModal } from "@/components/traces/TraceFormModal";
 import { TraceDetailModal } from "@/components/traces/TraceDetailModal";
 
@@ -39,6 +40,17 @@ const StandardTracesPage = () => {
       (tipo === "todos" || p.tipo_produto === tipo) &&
       `${p.nome} ${p.dimensoes ?? ""}`.toLowerCase().includes(termo),
   );
+  // Agrupa por tipo; dentro do grupo, por nome e medida
+  const grupos = [...new Set([...TIPOS_ANALISE.map((t) => t.value as string), ...filtrados.map((p) => p.tipo_produto)])]
+    .map((t) => ({
+      tipo: t,
+      produtos: filtrados
+        .filter((p) => p.tipo_produto === t)
+        .sort((a, b) =>
+          `${a.nome} ${a.dimensoes ?? ""}`.localeCompare(`${b.nome} ${b.dimensoes ?? ""}`, "pt-BR", { numeric: true }),
+        ),
+    }))
+    .filter((g) => g.produtos.length > 0);
   const semTraco = catalogo.filter((p) => !vigentes.has(p.id)).length;
   const loading = loadingProducts || loadingTraces;
   const error = productsError || tracesError;
@@ -52,7 +64,7 @@ const StandardTracesPage = () => {
     });
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="mx-auto max-w-4xl space-y-6 animate-fade-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Catálogo de Traços</h1>
@@ -107,17 +119,58 @@ const StandardTracesPage = () => {
             : "Nenhum produto encontrado."}
         </p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtrados.map((p) => (
-            <TraceCard
-              key={p.id}
-              product={p}
-              tipoLabel={tipoLabel(p.tipo_produto)}
-              trace={vigentes.get(p.id)}
-              canCreate={canCreate}
-              onView={() => setDetailId(p.id)}
-              onCreate={() => openForm(p.id)}
-            />
+        <div className="space-y-6">
+          {grupos.map((grupo) => (
+            <section key={grupo.tipo} className="space-y-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {tipoLabel(grupo.tipo)}
+              </h2>
+              <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+                {grupo.produtos.map((p) => {
+                  const t = vigentes.get(p.id);
+                  const nome = (
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium text-foreground">{p.nome}</span>
+                      {p.dimensoes && <span className="ml-2 text-sm text-muted-foreground">{p.dimensoes}</span>}
+                    </span>
+                  );
+                  return (
+                    <li key={p.id}>
+                      {t ? (
+                        <button
+                          type="button"
+                          onClick={() => setDetailId(p.id)}
+                          className="flex min-h-14 w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+                        >
+                          {nome}
+                          <span className="text-sm font-medium tabular-nums text-foreground">
+                            {["1", ...proporcaoTraco(t).map((v) => fmtReceita(v, 1))].join(" : ")}
+                          </span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        </button>
+                      ) : (
+                        <div className="flex min-h-14 items-center gap-4 px-4 py-2">
+                          {nome}
+                          <span className="hidden text-sm text-muted-foreground sm:inline">Sem traço</span>
+                          {canCreate && (
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="-mr-2 h-8 w-8 shrink-0"
+                              aria-label={`Cadastrar traço de ${p.nome} ${p.dimensoes ?? ""}`}
+                              title="Cadastrar traço"
+                              onClick={() => openForm(p.id)}
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           ))}
         </div>
       )}
