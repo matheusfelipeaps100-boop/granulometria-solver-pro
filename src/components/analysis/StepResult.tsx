@@ -1,4 +1,4 @@
-import { calcCombinedCurve, calcDosage, calcModuloFinura, calcVolumeBateladaAbsoluto } from "@/lib/granulometry-engine";
+import { calcCombinedCurve, calcDosage, calcVolumeBateladaAbsoluto } from "@/lib/granulometry-engine";
 import { useState, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,11 @@ import { FileText, Factory, Bookmark, CheckCircle2, Loader2, Printer } from "luc
 import { generateAnalysisPDF } from "@/lib/pdf-generator";
 import { generateAnalysisExcel } from "@/lib/excel-generator";
 import { ReleaseProductionModal } from "./ReleaseProductionModal";
-import { SaveStandardTraceModal } from "./SaveStandardTraceModal";
+import { TraceFormModal } from "@/components/traces/TraceFormModal";
+import { useProducts } from "@/hooks/api/useProducts";
+import { analysisToTrace, findProductId } from "@/lib/trace-catalog";
+import { useAuth } from "@/hooks/useAuth";
+import { hasActionPermission } from "@/lib/permissions";
 import {
   TIPOS_ANALISE,
   ANALISTAS,
@@ -47,6 +51,9 @@ export function StepResult({ data }: StepResultProps) {
   // Busca preços atuais do banco — evita depender do snapshot do store
   const { materials: dbMaterials } = useMaterials();
   const { curves: dbCurves } = useStandardCurves();
+  const { products } = useProducts();
+  const { profile } = useAuth();
+  const canSaveTrace = hasActionPermission(profile?.role ?? "LABORATORIO", "material:create");
 
   // Mesma seleção de DNA da etapa de Granulometria: laje e análise sem tipo
   // não caem na primeira curva do banco (que é de bloco).
@@ -101,13 +108,6 @@ export function StepResult({ data }: StepResultProps) {
     () => data.materiais_selecionados.reduce((s, m) => s + (m.proporcao_kg ?? 0), 0),
     [data.materiais_selecionados]
   );
-
-  const mfCombinado = useMemo(() => {
-    if (totalKgMateriais === 0) return undefined;
-    return data.materiais_selecionados.reduce((sum, m) => {
-      return sum + (calcModuloFinura(m.gradations) * (m.proporcao_kg ?? 0)) / totalKgMateriais;
-    }, 0);
-  }, [data.materiais_selecionados, totalKgMateriais]);
 
   const dosageResult = useMemo(() => {
     if (data.materiais_selecionados.length === 0) return null;
@@ -468,10 +468,12 @@ export function StepResult({ data }: StepResultProps) {
           {generatingPdf ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
           SALVAR PDF
         </Button>
-        <Button variant="outline" className="gap-2" onClick={() => setShowTraceModal(true)}>
-          <Bookmark className="h-4 w-4" />
-          TRAÇO PADRÃO
-        </Button>
+        {canSaveTrace && (
+          <Button variant="outline" className="gap-2" onClick={() => setShowTraceModal(true)}>
+            <Bookmark className="h-4 w-4" />
+            SALVAR NO CATÁLOGO
+          </Button>
+        )}
         <Button
           className="gap-2 font-black text-sm px-6"
           onClick={() => setShowReleaseModal(true)}
@@ -490,7 +492,13 @@ export function StepResult({ data }: StepResultProps) {
 
       {/* Modals */}
       <ReleaseProductionModal open={showReleaseModal} onOpenChange={setShowReleaseModal} data={data} />
-      <SaveStandardTraceModal open={showTraceModal} onOpenChange={setShowTraceModal} data={data} mfCombinado={mfCombinado} />
+      <TraceFormModal
+        open={showTraceModal}
+        onOpenChange={setShowTraceModal}
+        productId={findProductId(products, data)}
+        initial={analysisToTrace(data, dbMaterials.find((m) => m.id === data.aco_material_id)?.nome)}
+        origemAnalysisId={data.id}
+      />
     </div>
   );
 }

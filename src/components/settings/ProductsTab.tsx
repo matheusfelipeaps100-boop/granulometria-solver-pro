@@ -56,8 +56,13 @@ export function ProductsTab() {
       try {
         await deleteProduct(deleteId);
         toast.success("Produto removido com sucesso");
-      } catch (error) {
-        toast.error("Erro ao remover produto");
+      } catch (error: any) {
+        // 23503: produto referenciado (traços no catálogo)
+        toast.error(
+          error?.code === "23503"
+            ? "Produto com traço no catálogo. Edite e marque como inativo em vez de remover."
+            : "Erro ao remover produto"
+        );
       }
       setDeleteId(null);
     }

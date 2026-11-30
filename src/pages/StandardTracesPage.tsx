@@ -1,189 +1,193 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { StatusBadge } from "@/components/StatusBadge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Search, Trash2, AlertTriangle, ShieldCheck } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Search } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { hasActionPermission } from "@/lib/permissions";
-import { useStandardCurves } from "@/hooks/api/useStandardCurves";
-import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/lib/supabase";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { toast } from "sonner";
+import { useProducts } from "@/hooks/api/useProducts";
+import { useProductTraces, type ProductTrace } from "@/hooks/api/useProductTraces";
+import { TIPOS_ANALISE } from "@/lib/analysis-data";
+import { fmtReceita } from "@/lib/receita-laje";
+import { relacaoAguaCimento } from "@/lib/trace-catalog";
+import { TraceFormModal } from "@/components/traces/TraceFormModal";
+import { TraceDetailModal, fmtData } from "@/components/traces/TraceDetailModal";
 
+const tipoLabel = (tipo: string) => TIPOS_ANALISE.find((t) => t.value === tipo)?.label ?? tipo;
 
 const StandardTracesPage = () => {
   const { profile } = useAuth();
-  const currentUserRole = profile?.role ?? "LABORATORIO";
-  const { curves } = useStandardCurves();
-  const queryClient = useQueryClient();
+  const role = profile?.role ?? "LABORATORIO";
+  const canCreate = hasActionPermission(role, "material:create");
+  const canDelete = hasActionPermission(role, "material:delete");
 
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [selectedTrace, setSelectedTrace] = useState<any>(null);
+  const { products, isLoading: loadingProducts, error: productsError } = useProducts();
+  const { traces, isLoading: loadingTraces, error: tracesError } = useProductTraces();
 
-  const canCreate = hasActionPermission(currentUserRole, "material:create");
-  const canDelete = hasActionPermission(currentUserRole, "material:delete");
-
-  // Mutation para deletar traço
-  const deleteMutation = useMutation({
-    mutationFn: async (traceId: string) => {
-      const { error } = await supabase
-        .from("standard_curves")
-        .delete()
-        .eq("id", traceId);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["standard_curves"] });
-      toast.success(`Traço "${selectedTrace?.nome}" deletado com sucesso!`);
-      setDeleteDialogOpen(false);
-      setSelectedTrace(null);
-    },
-    onError: (error) => {
-      toast.error("Erro ao deletar traço");
-      console.error(error);
-    },
+  const [search, setSearch] = useState("");
+  const [tipo, setTipo] = useState("todos");
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [form, setForm] = useState<{ open: boolean; productId?: string; base?: ProductTrace | null }>({
+    open: false,
   });
 
-  const allTraces = curves.map((c) => ({
-    id: c.id,
-    nome: c.nome,
-    tipo: c.tipo_produto || "bloco_estrutural",
-    resistencia: c.resistencia_alvo ? `${c.resistencia_alvo} MPa` : "—",
-    mf: c.modulo_finura ? String(c.modulo_finura) : "Ref. Personalizada",
-    ativo: true,
-    is_system: c.is_system,
-  }));
+  const vigentes = new Map(traces.filter((t) => t.vigente).map((t) => [t.product_id, t]));
+  // Produto inativo só aparece se já tiver traço, para o histórico não sumir
+  const catalogo = products.filter((p) => p.ativo || vigentes.has(p.id));
+  const termo = search.trim().toLowerCase();
+  const filtrados = catalogo.filter(
+    (p) =>
+      (tipo === "todos" || p.tipo_produto === tipo) &&
+      `${p.nome} ${p.dimensoes ?? ""}`.toLowerCase().includes(termo),
+  );
+  const semTraco = catalogo.filter((p) => !vigentes.has(p.id)).length;
+  const loading = loadingProducts || loadingTraces;
+  const error = productsError || tracesError;
+
+  const openForm = (productId?: string, base?: ProductTrace | null) =>
+    setForm({
+      open: true,
+      productId,
+      // Observações são da versão, não passam para a próxima
+      base: base ? { ...base, observacoes: null } : null,
+    });
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Traços Padrão</h1>
-          <p className="text-sm text-muted-foreground">DNAs e curvas de referência</p>
+          <h1 className="text-2xl font-bold text-foreground">Catálogo de Traços</h1>
+          <p className="text-sm text-muted-foreground">
+            O traço vigente de cada produto
+            {!loading && !error && semTraco > 0 && ` · ${semTraco} sem traço cadastrado`}
+          </p>
         </div>
-        <div />
+        {canCreate && (
+          <Button className="gap-2" onClick={() => openForm()}>
+            <Plus className="h-4 w-4" />
+            Novo traço
+          </Button>
+        )}
       </div>
 
       <Card className="shadow-sm">
         <CardHeader className="pb-3">
-          <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Buscar traço..." className="pl-9" />
+          <div className="flex flex-wrap gap-3">
+            <div className="relative w-full max-w-sm">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar produto..."
+                className="pl-9"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <Select value={tipo} onValueChange={setTipo}>
+              <SelectTrigger className="w-52" aria-label="Filtrar por tipo">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Todos os tipos</SelectItem>
+                {TIPOS_ANALISE.map((t) => (
+                  <SelectItem key={t.value} value={t.value}>
+                    {t.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nome</TableHead>
-                <TableHead>Tipo Produto</TableHead>
-                <TableHead>Resistência Alvo</TableHead>
-                <TableHead>MF</TableHead>
-                <TableHead>Status</TableHead>
-                {canDelete && <TableHead className="text-right">Ações</TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {allTraces.map((t, index) => (
-                <TableRow key={`${t.id}-${index}`} className="hover:bg-muted/50">
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-2">
-                      {t.nome}
-                      {t.is_system && (
-                        <span className="inline-flex items-center gap-1 text-xs bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 px-2 py-0.5 rounded-full font-medium">
-                          <ShieldCheck className="h-3 w-3" />
-                          ABNT
-                        </span>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="capitalize">{t.tipo.replace(/_/g, " ")}</TableCell>
-                  <TableCell className="font-mono">{t.resistencia}</TableCell>
-                  <TableCell className="font-mono">{t.mf}</TableCell>
-                  <TableCell>
-                    <StatusBadge status={t.ativo ? "aprovado" : "arquivado"} />
-                  </TableCell>
-                  {canDelete && (
-                    <TableCell className="text-right">
-                      {!t.is_system && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          onClick={() => {
-                            setSelectedTrace(t);
-                            setDeleteDialogOpen(true);
-                          }}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </TableCell>
-                  )}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          </div>
+          {loading ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">Carregando catálogo...</p>
+          ) : error ? (
+            <p className="py-8 text-center text-sm text-destructive">
+              Não foi possível carregar o catálogo. Recarregue a página.
+            </p>
+          ) : filtrados.length === 0 ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              {catalogo.length === 0
+                ? "Nenhum produto cadastrado. Cadastre em Configurações > Produtos."
+                : "Nenhum produto encontrado."}
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Produto</TableHead>
+                    <TableHead>Tipo</TableHead>
+                    <TableHead className="text-right">Cimento</TableHead>
+                    <TableHead className="text-right">a/c</TableHead>
+                    <TableHead>Vigente desde</TableHead>
+                    <TableHead className="text-right">Ações</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {filtrados.map((p) => {
+                    const t = vigentes.get(p.id);
+                    const ac = t ? relacaoAguaCimento(t) : null;
+                    return (
+                      <TableRow key={p.id} className="hover:bg-muted/50">
+                        <TableCell className="font-medium">
+                          {p.nome}
+                          {p.dimensoes && (
+                            <span className="block text-xs font-normal text-muted-foreground">{p.dimensoes}</span>
+                          )}
+                        </TableCell>
+                        <TableCell>{tipoLabel(p.tipo_produto)}</TableCell>
+                        {t ? (
+                          <>
+                            <TableCell className="text-right font-mono">{fmtReceita(Number(t.cimento_kg))} kg</TableCell>
+                            <TableCell className="text-right font-mono">{ac != null ? fmtReceita(ac) : "—"}</TableCell>
+                            <TableCell className="whitespace-nowrap">
+                              {fmtData(t.data_vigencia)} <Badge variant="outline">v{t.versao}</Badge>
+                            </TableCell>
+                          </>
+                        ) : (
+                          <TableCell colSpan={3} className="text-muted-foreground">
+                            Sem traço cadastrado
+                          </TableCell>
+                        )}
+                        <TableCell className="text-right">
+                          {t ? (
+                            <Button variant="outline" size="sm" onClick={() => setDetailId(p.id)}>
+                              Ver traço
+                            </Button>
+                          ) : (
+                            canCreate && (
+                              <Button variant="ghost" size="sm" onClick={() => openForm(p.id)}>
+                                Cadastrar
+                              </Button>
+                            )
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {/* Modal de confirmação de deleção */}
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-10 h-10 rounded-full bg-destructive/10">
-                <AlertTriangle className="h-5 w-5 text-destructive" />
-              </div>
-              <div>
-                <DialogTitle>Deletar Traço?</DialogTitle>
-                <DialogDescription>
-                  Esta ação não pode ser desfeita
-                </DialogDescription>
-              </div>
-            </div>
-          </DialogHeader>
-
-          <div className="space-y-3 py-4">
-            <p className="text-sm text-foreground">
-              Você tem certeza que deseja deletar o traço <strong>"{selectedTrace?.nome}"</strong>?
-            </p>
-          </div>
-
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDeleteDialogOpen(false)}
-            >
-              Cancelar
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                if (selectedTrace?.id) {
-                  deleteMutation.mutate(selectedTrace.id);
-                }
-              }}
-              disabled={deleteMutation.isPending}
-            >
-              {deleteMutation.isPending ? "Deletando..." : "Deletar"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <TraceDetailModal
+        product={products.find((p) => p.id === detailId) ?? null}
+        onClose={() => setDetailId(null)}
+        canCreate={canCreate}
+        canDelete={canDelete}
+        onNewVersion={openForm}
+      />
+      <TraceFormModal
+        open={form.open}
+        onOpenChange={(open) => setForm((f) => ({ ...f, open }))}
+        productId={form.productId}
+        initial={form.base}
+      />
     </div>
   );
 };

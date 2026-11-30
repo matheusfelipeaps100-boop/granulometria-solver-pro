@@ -43,7 +43,7 @@ const mainItems: NavItem[] = [
   { title: "Análises Laje", url: "/analyses-laje", icon: FlaskConical, allowedRoles: ["ADMIN", "VENDAS", "GERENTE", "LABORATORIO"] },
   { title: "Produção Laje", url: "/production-laje", icon: Factory, allowedRoles: ["ADMIN", "PRODUCAO", "VENDAS", "GERENTE"] },
   { title: "Rompimentos Laje", url: "/ruptures-laje", icon: Hammer, allowedRoles: ["ADMIN", "PRODUCAO", "VENDAS", "GERENTE", "LABORATORIO"] },
-  { title: "Traços Padrão", url: "/standard-traces", icon: Boxes, allowedRoles: ["ADMIN", "LABORATORIO"] },
+  { title: "Catálogo de Traços", url: "/standard-traces", icon: Boxes, allowedRoles: ["ADMIN", "LABORATORIO"] },
   { title: "Granulometria", url: "/granulometria", icon: BarChart2, allowedRoles: ["ADMIN", "LABORATORIO", "GERENTE"] },
   { title: "Produtos", url: "/materials", icon: Package, allowedRoles: ["ADMIN", "LABORATORIO"] },
   { title: "Relatórios", url: "/reports", icon: FileText, allowedRoles: ["ADMIN", "VENDAS", "GERENTE", "LABORATORIO"], exact: true },
