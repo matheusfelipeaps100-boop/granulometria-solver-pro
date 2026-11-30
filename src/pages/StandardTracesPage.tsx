@@ -1,20 +1,16 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Plus, Search } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { hasActionPermission } from "@/lib/permissions";
 import { useProducts } from "@/hooks/api/useProducts";
 import { useProductTraces, type ProductTrace } from "@/hooks/api/useProductTraces";
 import { TIPOS_ANALISE } from "@/lib/analysis-data";
-import { fmtReceita } from "@/lib/receita-laje";
-import { relacaoAguaCimento } from "@/lib/trace-catalog";
+import { TraceCard } from "@/components/traces/TraceCard";
 import { TraceFormModal } from "@/components/traces/TraceFormModal";
-import { TraceDetailModal, fmtData } from "@/components/traces/TraceDetailModal";
+import { TraceDetailModal } from "@/components/traces/TraceDetailModal";
 
 const tipoLabel = (tipo: string) => TIPOS_ANALISE.find((t) => t.value === tipo)?.label ?? tipo;
 
@@ -73,107 +69,58 @@ const StandardTracesPage = () => {
         )}
       </div>
 
-      <Card className="shadow-sm">
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap gap-3">
-            <div className="relative w-full max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar produto..."
-                className="pl-9"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <Select value={tipo} onValueChange={setTipo}>
-              <SelectTrigger className="w-52" aria-label="Filtrar por tipo">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos os tipos</SelectItem>
-                {TIPOS_ANALISE.map((t) => (
-                  <SelectItem key={t.value} value={t.value}>
-                    {t.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {loading ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Carregando catálogo...</p>
-          ) : error ? (
-            <p className="py-8 text-center text-sm text-destructive">
-              Não foi possível carregar o catálogo. Recarregue a página.
-            </p>
-          ) : filtrados.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              {catalogo.length === 0
-                ? "Nenhum produto cadastrado. Cadastre em Configurações > Produtos."
-                : "Nenhum produto encontrado."}
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Produto</TableHead>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead className="text-right">Cimento</TableHead>
-                    <TableHead className="text-right">a/c</TableHead>
-                    <TableHead>Vigente desde</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filtrados.map((p) => {
-                    const t = vigentes.get(p.id);
-                    const ac = t ? relacaoAguaCimento(t) : null;
-                    return (
-                      <TableRow key={p.id} className="hover:bg-muted/50">
-                        <TableCell className="font-medium">
-                          {p.nome}
-                          {p.dimensoes && (
-                            <span className="block text-xs font-normal text-muted-foreground">{p.dimensoes}</span>
-                          )}
-                        </TableCell>
-                        <TableCell>{tipoLabel(p.tipo_produto)}</TableCell>
-                        {t ? (
-                          <>
-                            <TableCell className="text-right font-mono">{fmtReceita(Number(t.cimento_kg))} kg</TableCell>
-                            <TableCell className="text-right font-mono">{ac != null ? fmtReceita(ac) : "—"}</TableCell>
-                            <TableCell className="whitespace-nowrap">
-                              {fmtData(t.data_vigencia)} <Badge variant="outline">v{t.versao}</Badge>
-                            </TableCell>
-                          </>
-                        ) : (
-                          <TableCell colSpan={3} className="text-muted-foreground">
-                            Sem traço cadastrado
-                          </TableCell>
-                        )}
-                        <TableCell className="text-right">
-                          {t ? (
-                            <Button variant="outline" size="sm" onClick={() => setDetailId(p.id)}>
-                              Ver traço
-                            </Button>
-                          ) : (
-                            canCreate && (
-                              <Button variant="ghost" size="sm" onClick={() => openForm(p.id)}>
-                                Cadastrar
-                              </Button>
-                            )
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <div className="flex flex-wrap gap-3">
+        <div className="relative w-full max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar produto..."
+            className="pl-9"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <Select value={tipo} onValueChange={setTipo}>
+          <SelectTrigger className="w-52" aria-label="Filtrar por tipo">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="todos">Todos os tipos</SelectItem>
+            {TIPOS_ANALISE.map((t) => (
+              <SelectItem key={t.value} value={t.value}>
+                {t.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {loading ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">Carregando catálogo...</p>
+      ) : error ? (
+        <p className="py-8 text-center text-sm text-destructive">
+          Não foi possível carregar o catálogo. Recarregue a página.
+        </p>
+      ) : filtrados.length === 0 ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          {catalogo.length === 0
+            ? "Nenhum produto cadastrado. Cadastre em Configurações > Produtos."
+            : "Nenhum produto encontrado."}
+        </p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {filtrados.map((p) => (
+            <TraceCard
+              key={p.id}
+              product={p}
+              tipoLabel={tipoLabel(p.tipo_produto)}
+              trace={vigentes.get(p.id)}
+              canCreate={canCreate}
+              onView={() => setDetailId(p.id)}
+              onCreate={() => openForm(p.id)}
+            />
+          ))}
+        </div>
+      )}
 
       <TraceDetailModal
         product={products.find((p) => p.id === detailId) ?? null}
