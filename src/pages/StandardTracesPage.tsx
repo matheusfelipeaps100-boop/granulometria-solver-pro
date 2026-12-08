@@ -9,6 +9,7 @@ import { hasActionPermission } from "@/lib/permissions";
 import { useProducts } from "@/hooks/api/useProducts";
 import { useProductTraces } from "@/hooks/api/useProductTraces";
 import { TIPOS_ANALISE } from "@/lib/analysis-data";
+import { loadDrafts } from "@/lib/trace-draft";
 import { fmtReceita } from "@/lib/receita-laje";
 import { proporcaoTraco } from "@/lib/trace-catalog";
 
@@ -19,6 +20,7 @@ const StandardTracesPage = () => {
   const role = profile?.role ?? "LABORATORIO";
   const canCreate = hasActionPermission(role, "material:create");
   const navigate = useNavigate();
+  const rascunhos = loadDrafts(profile?.id ?? "");
 
   const { products, isLoading: loadingProducts, error: productsError } = useProducts();
   const { traces, isLoading: loadingTraces, error: tracesError } = useProductTraces();
@@ -131,6 +133,9 @@ const StandardTracesPage = () => {
                           className="flex min-h-14 w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
                         >
                           {nome}
+                          {canCreate && rascunhos[p.id] && (
+                            <span className="text-xs font-medium text-amber-700">Rascunho</span>
+                          )}
                           <span className="text-sm font-medium tabular-nums text-foreground">
                             {["1", ...proporcaoTraco(t).map((v) => fmtReceita(v, 1))].join(" : ")}
                           </span>
@@ -139,7 +144,11 @@ const StandardTracesPage = () => {
                       ) : (
                         <div className="flex min-h-14 items-center gap-4 px-4 py-2">
                           {nome}
-                          <span className="hidden text-sm text-muted-foreground sm:inline">Sem traço</span>
+                          {canCreate && rascunhos[p.id] ? (
+                            <span className="text-xs font-medium text-amber-700">Rascunho</span>
+                          ) : (
+                            <span className="hidden text-sm text-muted-foreground sm:inline">Sem traço</span>
+                          )}
                           {canCreate && (
                             <Button
                               variant="ghost"

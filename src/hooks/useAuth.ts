@@ -1,4 +1,4 @@
-import { useState, useEffect, createContext, useContext } from "react";
+import { useState, useEffect, useRef, createContext, useContext } from "react";
 import type { ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
@@ -46,8 +46,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  // Usuário cujo perfil já está na tela
+  const loadedUserId = useRef<string | null>(null);
 
-  async function loadProfile(userId: string) {
+  // keepOnError: atualização em segundo plano não derruba o perfil já carregado
+  async function loadProfile(userId: string, keepOnError = false) {
     try {
       const { data, error } = await supabase
         .from("profiles")
@@ -57,10 +60,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (error || !data) {
         console.error("[loadProfile] Erro ao carregar perfil:", error);
-        setProfile(null);
+        if (!keepOnError) setProfile(null);
         return;
       }
 
+      loadedUserId.current = data.id;
       setProfile({
         id: data.id,
         nome: data.nome,
@@ -70,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     } catch (err) {
       console.error("[loadProfile] Erro inesperado:", err);
-      setProfile(null);
+      if (!keepOnError) setProfile(null);
     }
   }
 
@@ -89,14 +93,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
       if (session?.user) {
-        // Recarrega o perfil apenas em eventos de login real, não em token refresh
-        if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+        if (event === "TOKEN_REFRESHED") return;
+        // O Supabase repete SIGNED_IN ao voltar para a aba. Para o mesmo usuário,
+        // atualizar sem "loading": ele desmonta a página e apaga o que foi digitado.
+        if (loadedUserId.current === session.user.id) {
+          loadProfile(session.user.id, true);
+        } else if (event === "SIGNED_IN" || event === "USER_UPDATED") {
           setLoading(true);
           loadProfile(session.user.id).finally(() => setLoading(false));
-        } else if (event !== "TOKEN_REFRESHED") {
+        } else {
           loadProfile(session.user.id);
         }
       } else {
+        loadedUserId.current = null;
         setProfile(null);
         setLoading(false);
       }
@@ -113,6 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signOut() {
     await supabase.auth.signOut();
+    loadedUserId.current = null;
     setSession(null);
     setProfile(null);
   }

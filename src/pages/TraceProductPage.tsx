@@ -23,6 +23,7 @@ import { useProducts } from "@/hooks/api/useProducts";
 import { useProductTraces, type ProductTrace } from "@/hooks/api/useProductTraces";
 import { TIPOS_ANALISE } from "@/lib/analysis-data";
 import { fmtReceita } from "@/lib/receita-laje";
+import { loadDrafts } from "@/lib/trace-draft";
 import { fmtData, relacaoAguaCimento, temGranulometria, traceToFormData } from "@/lib/trace-catalog";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +44,8 @@ export default function TraceProductPage() {
   const versoes = traces.filter((t) => t.product_id === productId);
   const atual = versoes.find((t) => t.vigente);
   const trace = versoes.find((t) => t.id === selectedId) ?? atual;
+
+  const temRascunho = !!loadDrafts(profile?.id ?? "")[productId ?? ""];
 
   useEffect(() => setSelectedId(null), [productId]);
 
@@ -121,7 +124,7 @@ export default function TraceProductPage() {
         {canCreate && (
           <Button className="gap-2" onClick={() => novaVersao(atual)}>
             <Plus className="h-4 w-4" />
-            {atual ? "Alterar traço" : "Cadastrar traço"}
+            {temRascunho ? "Continuar rascunho" : atual ? "Alterar traço" : "Cadastrar traço"}
           </Button>
         )}
       </div>

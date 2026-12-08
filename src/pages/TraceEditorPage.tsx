@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ArrowLeft, Save } from "lucide-react";
 import { toast } from "sonner";
 import { StepGranulometry } from "@/components/analysis/StepGranulometry";
+import { useAuth } from "@/hooks/useAuth";
 import { useProducts } from "@/hooks/api/useProducts";
 import { useMaterials } from "@/hooks/api/useMaterials";
 import { useAnalyses, useAnalysis } from "@/hooks/api/useAnalyses";
@@ -22,6 +23,7 @@ import {
   traceToFormData,
   type TraceValues,
 } from "@/lib/trace-catalog";
+import { findDraft, removeDraft, saveDraft } from "@/lib/trace-draft";
 
 /** Estado recebido da navegação: produto e valores para pré-preencher. */
 export interface TraceEditorState {
@@ -56,11 +58,21 @@ export default function TraceEditorPage() {
   const { analyses } = useAnalyses();
   const { traces, createTrace, isCreating } = useProductTraces();
 
-  const [produtoId, setProdutoId] = useState(state.productId ?? "");
-  const [data, setData] = useState(hoje);
-  const [campos, setCampos] = useState(() => camposDe(state.initial));
-  const [gran, setGran] = useState<AnalysisFormData>(() => traceToFormData(state.initial, ""));
-  const [origemId, setOrigemId] = useState(state.origemAnalysisId ?? null);
+  const { profile } = useAuth();
+  const userId = profile?.id ?? "";
+
+  const [rascunho] = useState(() => findDraft(userId, state.productId, !!state.initial));
+  const [produtoId, setProdutoId] = useState(rascunho?.produtoId ?? state.productId ?? "");
+  const [data, setData] = useState(() => rascunho?.data ?? hoje());
+  const [campos, setCampos] = useState(() => rascunho?.campos ?? camposDe(state.initial));
+  const [gran, setGran] = useState<AnalysisFormData>(() => rascunho?.gran ?? traceToFormData(state.initial, ""));
+  const [origemId, setOrigemId] = useState(rascunho?.origemId ?? state.origemAnalysisId ?? null);
+  const [restaurado, setRestaurado] = useState(!!rascunho);
+  const chaveRascunho = useRef<string | null>(rascunho?.produtoId ?? null);
+  // Só vira rascunho o que difere da tela como foi aberta
+  const [original] = useState(() =>
+    JSON.stringify([camposDe(state.initial), traceToFormData(state.initial, "").materiais_selecionados]),
+  );
   const [importCode, setImportCode] = useState<string | null>(null);
   // Remonta a tabela de peneiras após uma importação (ela guarda texto digitado)
   const [tabelaKey, setTabelaKey] = useState(0);
@@ -70,6 +82,24 @@ export default function TraceEditorPage() {
   const produto = products.find((p) => p.id === produtoId);
   const tipo = (produto?.tipo_produto ?? "") as AnalysisFormData["tipo_analise"];
   const vigente = traces.find((t) => t.product_id === produtoId && t.vigente);
+
+  useEffect(() => {
+    if (JSON.stringify([campos, gran.materiais_selecionados]) === original) return;
+    saveDraft(userId, { produtoId, data, campos, gran, origemId, salvoEm: Date.now() }, chaveRascunho.current);
+    chaveRascunho.current = produtoId;
+  }, [userId, produtoId, data, campos, gran, origemId, original]);
+
+  const recomecar = (apagar: boolean) => {
+    if (apagar && chaveRascunho.current != null) removeDraft(userId, chaveRascunho.current);
+    chaveRascunho.current = null;
+    setProdutoId(state.productId ?? "");
+    setData(hoje());
+    setCampos(camposDe(state.initial));
+    setGran(traceToFormData(state.initial, ""));
+    setOrigemId(state.origemAnalysisId ?? null);
+    setRestaurado(false);
+    setTabelaKey((k) => k + 1);
+  };
 
   const setCampo = (campo: keyof typeof campos, valor: string) => setCampos((c) => ({ ...c, [campo]: valor }));
 
@@ -131,6 +161,7 @@ export default function TraceEditorPage() {
         limites_curva: gran.limites_curva?.length ? gran.limites_curva : null,
         origem_analysis_id: origemId,
       });
+      if (chaveRascunho.current != null) removeDraft(userId, chaveRascunho.current);
       toast.success("Traço salvo no catálogo");
       navigate(`/standard-traces/${produtoId}`, { replace: true });
     } catch (err) {
@@ -172,6 +203,22 @@ export default function TraceEditorPage() {
           {isCreating ? "Salvando..." : "Salvar traço"}
         </Button>
       </div>
+
+      {restaurado && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+          <span>Rascunho não salvo restaurado. Continue de onde parou.</span>
+          <div className="flex gap-2">
+            {!state.productId && !state.initial && (
+              <Button variant="outline" size="sm" onClick={() => recomecar(false)}>
+                Novo em branco
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={() => recomecar(true)}>
+              Descartar rascunho
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Card className="shadow-sm">
         <CardContent className="grid gap-3 pt-6 md:grid-cols-[1fr_170px_1fr]">
