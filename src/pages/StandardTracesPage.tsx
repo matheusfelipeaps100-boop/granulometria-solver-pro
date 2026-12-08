@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 const tipoLabel = (tipo: string) => TIPOS_ANALISE.find((t) => t.value === tipo)?.label ?? tipo;
 
-const fmtKg = (v: number) => Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+const fmtQtd = (v: number) => Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
 const StandardTracesPage = () => {
   const { profile } = useAuth();
@@ -56,7 +56,7 @@ const StandardTracesPage = () => {
   const novoTraco = (productId?: string) => navigate("/standard-traces/novo", { state: { productId } });
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 animate-fade-in">
+    <div className="mx-auto max-w-6xl space-y-6 animate-fade-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Catálogo de Traços</h1>
@@ -122,8 +122,8 @@ const StandardTracesPage = () => {
                   const t = vigentes.get(p.id);
                   const nome = (
                     <span className="min-w-0 flex-1">
-                      <span className="font-medium text-foreground">{p.nome}</span>
-                      {p.dimensoes && <span className="ml-2 text-sm text-muted-foreground">{p.dimensoes}</span>}
+                      <span className="block break-words text-sm font-semibold leading-tight text-foreground">{p.nome}</span>
+                      {p.dimensoes && <span className="block text-xs text-muted-foreground">{p.dimensoes}</span>}
                     </span>
                   );
                   return (
@@ -131,33 +131,37 @@ const StandardTracesPage = () => {
                       {t ? (
                         <Link
                           to={`/standard-traces/${p.id}`}
-                          className="flex w-full items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+                          className="flex w-full items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
                         >
-                          <div className="min-w-0 flex-1 space-y-2">
-                            <div className="flex items-center gap-3">
+                          <div className="flex min-w-0 flex-1 flex-col gap-2 lg:flex-row lg:items-center lg:gap-4">
+                            <div className="flex items-center gap-2 lg:w-52 lg:shrink-0">
                               {nome}
                               {canCreate && rascunhos[p.id] && (
                                 <span className="text-xs font-medium text-amber-700">Rascunho</span>
                               )}
                             </div>
-                            <dl className="flex flex-wrap gap-2">
+                            {/* Ficha do traço: as divisórias são o fundo aparecendo entre as células */}
+                            <dl className="flex min-w-0 flex-1 flex-wrap gap-px overflow-hidden rounded-lg border bg-border">
                               {[
-                                { nome: "Cimento", kg: t.cimento_kg, cimento: true },
-                                ...t.itens.map((i) => ({ nome: i.nome, kg: i.quantidade_kg, cimento: false })),
+                                { nome: "Cimento", valor: `${fmtQtd(t.cimento_kg)} kg`, fundo: "bg-red-50", cor: "text-primary" },
+                                ...t.itens.map((i) => ({
+                                  nome: i.nome,
+                                  valor: `${fmtQtd(i.quantidade_kg)} kg`,
+                                  fundo: "bg-card",
+                                  cor: "text-muted-foreground",
+                                })),
+                                {
+                                  nome: "Aditivo",
+                                  valor: t.aditivo_ml != null ? `${fmtQtd(t.aditivo_ml)} mL` : "—",
+                                  fundo: "bg-amber-50",
+                                  cor: "text-amber-700",
+                                },
                               ].map((m, i) => (
-                                <div
-                                  key={i}
-                                  className={cn("min-w-24 rounded-md px-3 py-1.5", m.cimento ? "bg-primary/10" : "bg-muted/60")}
-                                >
-                                  <dt
-                                    className={cn(
-                                      "text-[11px] font-medium uppercase tracking-wide",
-                                      m.cimento ? "text-primary" : "text-muted-foreground",
-                                    )}
-                                  >
+                                <div key={i} className={cn("flex min-w-0 flex-1 basis-24 flex-col justify-between px-3 py-1.5", m.fundo)}>
+                                  <dt className={cn("truncate text-[10px] font-semibold uppercase tracking-wide", m.cor)} title={m.nome}>
                                     {m.nome}
                                   </dt>
-                                  <dd className="text-sm font-semibold tabular-nums text-foreground">{fmtKg(m.kg)} kg</dd>
+                                  <dd className="text-sm font-semibold tabular-nums text-foreground">{m.valor}</dd>
                                 </div>
                               ))}
                             </dl>
