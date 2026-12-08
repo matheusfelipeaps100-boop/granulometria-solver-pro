@@ -19,6 +19,7 @@ import { parseNumReceita } from "@/lib/receita-laje";
 import {
   analysisToTrace,
   findProductId,
+  hoje,
   materialsToItems,
   traceToFormData,
   type TraceValues,
@@ -33,10 +34,6 @@ export interface TraceEditorState {
 }
 
 const toText = (v: number | null | undefined) => (v == null ? "" : String(Number(v)).replace(".", ","));
-const hoje = () => {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
 
 const camposDe = (t?: TraceValues) => ({
   volume: toText(t?.volume_batelada_litros),
@@ -76,6 +73,14 @@ export default function TraceEditorPage() {
   const [importCode, setImportCode] = useState<string | null>(null);
   // Remonta a tabela de peneiras após uma importação (ela guarda texto digitado)
   const [tabelaKey, setTabelaKey] = useState(0);
+
+  // Produtos com traço, para reaproveitar a receita
+  const comTraco = traces
+    .filter((t) => t.vigente && t.product_id !== produtoId)
+    .flatMap((t) => {
+      const p = products.find((x) => x.id === t.product_id);
+      return p ? [{ trace: t, produto: p }] : [];
+    });
 
   const { data: importada, isError: erroImportacao } = useAnalysis(importCode);
 
@@ -135,6 +140,21 @@ export default function TraceEditorPage() {
     toast.error("Erro ao carregar a análise");
     setImportCode(null);
   }, [erroImportacao]);
+
+  const copiarDe = (id: string) => {
+    const origem = comTraco.find((c) => c.produto.id === id);
+    if (!origem) return;
+    const traco = { ...origem.trace, observacoes: null };
+    const novo = traceToFormData(traco, "");
+    // Outro tipo de produto usa outra faixa de referência
+    if (tipo && origem.produto.tipo_produto !== tipo) Object.assign(novo, { dna_selecionado: "", limites_curva: [] });
+
+    setCampos(camposDe(traco));
+    setGran(novo);
+    setOrigemId(origem.trace.origem_analysis_id);
+    setTabelaKey((k) => k + 1);
+    toast.success("Traço copiado. Confira e salve.");
+  };
 
   const handleSave = async () => {
     if (!produtoId) return toast.error("Selecione o produto");
@@ -221,7 +241,7 @@ export default function TraceEditorPage() {
       )}
 
       <Card className="shadow-sm">
-        <CardContent className="grid gap-3 pt-6 md:grid-cols-[1fr_170px_1fr]">
+        <CardContent className="grid gap-3 pt-6 md:grid-cols-2 xl:grid-cols-[1fr_170px_1fr_1fr]">
           <div className="space-y-1.5">
             <Label>Produto *</Label>
             <Select value={produtoId} onValueChange={handleProduto}>
@@ -243,6 +263,22 @@ export default function TraceEditorPage() {
           <div className="space-y-1.5">
             <Label htmlFor="traco-data">Em uso desde *</Label>
             <Input id="traco-data" type="date" value={data} onChange={(e) => setData(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Copiar de outro produto</Label>
+            <Select value="" onValueChange={copiarDe}>
+              <SelectTrigger>
+                <SelectValue placeholder="Escolha um produto com traço" />
+              </SelectTrigger>
+              <SelectContent>
+                {comTraco.map(({ produto: p }) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.nome}
+                    {p.dimensoes ? ` — ${p.dimensoes}` : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-1.5">
             <Label>Importar de uma análise</Label>

@@ -107,3 +107,34 @@ export function findProductId(
 
 export const relacaoAguaCimento = (t: { agua_litros: number | null; cimento_kg: number }) =>
   t.agua_litros && t.cimento_kg > 0 ? t.agua_litros / t.cimento_kg : null;
+
+/** Data local de hoje em YYYY-MM-DD. */
+export const hoje = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+
+/** Novo traço para outro produto, com a mesma receita e granulometria. */
+export function copyTrace(
+  trace: TraceValues & { origem_analysis_id?: string | null },
+  productId: string,
+  data: string,
+  observacoes: string,
+) {
+  // Campos listados um a um: id, versão e produto de origem não podem ir junto
+  return {
+    product_id: productId,
+    data_vigencia: data,
+    volume_batelada_litros: trace.volume_batelada_litros,
+    cimento_kg: trace.cimento_kg,
+    agua_litros: trace.agua_litros,
+    aditivo_ml: trace.aditivo_ml,
+    aco_kg: trace.aco_kg,
+    aco_descricao: trace.aco_descricao,
+    itens: trace.itens,
+    dna_selecionado: trace.dna_selecionado,
+    limites_curva: trace.limites_curva,
+    origem_analysis_id: trace.origem_analysis_id ?? null,
+    observacoes,
+  };
+}

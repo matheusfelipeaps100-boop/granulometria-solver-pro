@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { analysisToTrace, findProductId, relacaoAguaCimento, temGranulometria, traceToFormData } from "@/lib/trace-catalog";
+import { analysisToTrace, copyTrace, findProductId, relacaoAguaCimento, temGranulometria, traceToFormData } from "@/lib/trace-catalog";
 import type { AnalysisFormData } from "@/lib/analysis-data";
 
 const analise = {
@@ -83,5 +83,16 @@ describe("granulometria do traço", () => {
     const fd = traceToFormData({ itens: antigo, dna_selecionado: null, limites_curva: null }, "paver");
     expect(fd.materiais_selecionados[0].gradations.length).toBeGreaterThan(0);
     expect(fd.materiais_selecionados[0].gradations.every((g) => g.massa_retida === 0)).toBe(true);
+  });
+});
+
+describe("copyTrace", () => {
+  it("leva a receita para outro produto sem os dados da versão de origem", () => {
+    const origem = { ...analysisToTrace(analise), id: "t1", versao: 3, vigente: true, product_id: "p1" };
+    const copia = copyTrace(origem, "p2", "2026-12-08", "Copiado de Bloco");
+    expect(copia).toMatchObject({ product_id: "p2", cimento_kg: 137, itens: origem.itens, observacoes: "Copiado de Bloco" });
+    expect(copia).not.toHaveProperty("id");
+    expect(copia).not.toHaveProperty("versao");
+    expect(copia).not.toHaveProperty("vigente");
   });
 });

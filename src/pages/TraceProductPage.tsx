@@ -14,9 +14,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { StepGranulometry } from "@/components/analysis/StepGranulometry";
+import { CopyTraceDialog } from "@/components/traces/CopyTraceDialog";
 import { useAuth } from "@/hooks/useAuth";
 import { hasActionPermission } from "@/lib/permissions";
 import { useProducts } from "@/hooks/api/useProducts";
@@ -39,6 +40,7 @@ export default function TraceProductPage() {
   const { traces, isLoading: loadingTraces, error, deleteTrace, isDeleting } = useProductTraces();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [copiando, setCopiando] = useState(false);
 
   const product = products.find((p) => p.id === productId);
   const versoes = traces.filter((t) => t.product_id === productId);
@@ -140,7 +142,13 @@ export default function TraceProductPage() {
                 <Badge variant="outline">v{trace.versao}</Badge>
                 <span className="text-sm text-muted-foreground">desde {fmtData(trace.data_vigencia)}</span>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                {canCreate && (
+                  <Button variant="outline" size="sm" className="gap-1" onClick={() => setCopiando(true)}>
+                    <Copy className="h-4 w-4" />
+                    Copiar para outros produtos
+                  </Button>
+                )}
                 {canCreate && !trace.vigente && (
                   <Button variant="outline" size="sm" className="gap-1" onClick={() => novaVersao(trace)}>
                     <RotateCcw className="h-4 w-4" />
@@ -263,6 +271,16 @@ export default function TraceProductPage() {
             </Card>
           )}
         </>
+      )}
+
+      {trace && (
+        <CopyTraceDialog
+          open={copiando}
+          onOpenChange={setCopiando}
+          source={product}
+          trace={trace}
+          products={products}
+        />
       )}
 
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
