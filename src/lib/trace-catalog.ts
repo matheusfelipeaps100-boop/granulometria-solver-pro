@@ -138,3 +138,31 @@ export function copyTrace(
     observacoes,
   };
 }
+
+// "Areia Barranco" e "Areia Natural" dividem a coluna "Areia"
+const familia = (nome: string) => nome.trim().split(/\s+/)[0].toLocaleLowerCase("pt-BR");
+
+const porFamilia = (itens: TraceItem[]) => {
+  const grupos = new Map<string, TraceItem[]>();
+  for (const item of [...itens].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true }))) {
+    grupos.set(familia(item.nome), [...(grupos.get(familia(item.nome)) ?? []), item]);
+  }
+  return grupos;
+};
+
+/** Colunas de agregados comuns a todos os traços, para a lista ficar alinhada. */
+export function colunasAgregados(traces: Array<{ itens: TraceItem[] }>) {
+  const quantas = new Map<string, number>();
+  for (const t of traces) {
+    for (const [nome, itens] of porFamilia(t.itens)) quantas.set(nome, Math.max(quantas.get(nome) ?? 0, itens.length));
+  }
+  return [...quantas.keys()]
+    .sort((a, b) => a.localeCompare(b, "pt-BR"))
+    .flatMap((nome) => Array.from({ length: quantas.get(nome)! }, (_, posicao) => ({ familia: nome, posicao })));
+}
+
+/** Os agregados de um traço distribuídos nas colunas; null onde ele não usa. */
+export function alinharAgregados(itens: TraceItem[], colunas: ReturnType<typeof colunasAgregados>) {
+  const grupos = porFamilia(itens);
+  return colunas.map((c) => grupos.get(c.familia)?.[c.posicao] ?? null);
+}

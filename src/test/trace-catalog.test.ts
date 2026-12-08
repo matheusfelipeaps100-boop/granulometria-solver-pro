@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { analysisToTrace, copyTrace, findProductId, relacaoAguaCimento, temGranulometria, traceToFormData } from "@/lib/trace-catalog";
+import { alinharAgregados, analysisToTrace, colunasAgregados, copyTrace, findProductId, relacaoAguaCimento, temGranulometria, traceToFormData } from "@/lib/trace-catalog";
 import type { AnalysisFormData } from "@/lib/analysis-data";
 
 const analise = {
@@ -94,5 +94,25 @@ describe("copyTrace", () => {
     expect(copia).not.toHaveProperty("id");
     expect(copia).not.toHaveProperty("versao");
     expect(copia).not.toHaveProperty("vigente");
+  });
+});
+
+describe("colunas de agregados", () => {
+  const item = (nome: string) => ({ material_id: null, nome, quantidade_kg: 1 });
+  const bloco = [item("Pó de Pedra"), item("Areia Barranco"), item("Brita 0")];
+  const drenante = [item("Brita 0"), item("Pó de Pedra")];
+  const paver = [item("Areia Natural"), item("Brita 0")];
+  const colunas = colunasAgregados([{ itens: bloco }, { itens: drenante }, { itens: paver }]);
+  const nomes = (itens: typeof bloco) => alinharAgregados(itens, colunas).map((i) => i?.nome ?? null);
+
+  it("mantém cada material na mesma coluna, deixando vazio o que não usa", () => {
+    expect(nomes(bloco)).toEqual(["Areia Barranco", "Brita 0", "Pó de Pedra"]);
+    expect(nomes(drenante)).toEqual([null, "Brita 0", "Pó de Pedra"]);
+    expect(nomes(paver)).toEqual(["Areia Natural", "Brita 0", null]);
+  });
+
+  it("abre outra coluna quando um traço usa dois da mesma família", () => {
+    const duas = colunasAgregados([{ itens: [item("Brita 1"), item("Brita 0")] }]);
+    expect(alinharAgregados([item("Brita 1"), item("Brita 0")], duas).map((i) => i?.nome)).toEqual(["Brita 0", "Brita 1"]);
   });
 });

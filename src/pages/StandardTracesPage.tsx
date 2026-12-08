@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { useProductTraces } from "@/hooks/api/useProductTraces";
 import { TIPOS_ANALISE } from "@/lib/analysis-data";
 import { loadDrafts } from "@/lib/trace-draft";
 import { cn } from "@/lib/utils";
+import { alinharAgregados, colunasAgregados } from "@/lib/trace-catalog";
 
 const tipoLabel = (tipo: string) => TIPOS_ANALISE.find((t) => t.value === tipo)?.label ?? tipo;
 
@@ -32,6 +33,8 @@ const StandardTracesPage = () => {
   const vigentes = new Map(traces.filter((t) => t.vigente).map((t) => [t.product_id, t]));
   // Produto inativo só aparece se já tiver traço, para o histórico não sumir
   const catalogo = products.filter((p) => p.ativo || vigentes.has(p.id));
+  // Calculadas sobre todos os traços, para a busca não mudar as colunas de lugar
+  const colunas = colunasAgregados([...vigentes.values()]);
   const termo = search.trim().toLowerCase();
   const filtrados = catalogo.filter(
     (p) =>
@@ -140,15 +143,18 @@ const StandardTracesPage = () => {
                                 <span className="text-xs font-medium text-amber-700">Rascunho</span>
                               )}
                             </div>
-                            {/* Ficha do traço: as divisórias são o fundo aparecendo entre as células */}
-                            <dl className="flex min-w-0 flex-1 flex-wrap gap-px overflow-hidden rounded-lg border bg-border">
+                            {/* Ficha do traço: mesmas colunas em todas as linhas; as divisórias são o fundo entre as células */}
+                            <dl
+                              className="grid min-w-0 flex-1 grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3 lg:grid-cols-[repeat(var(--colunas),minmax(0,1fr))]"
+                              style={{ "--colunas": colunas.length + 2 } as CSSProperties}
+                            >
                               {[
                                 { nome: "Cimento", valor: `${fmtQtd(t.cimento_kg)} kg`, fundo: "bg-red-50", cor: "text-primary" },
-                                ...t.itens.map((i) => ({
-                                  nome: i.nome,
-                                  valor: `${fmtQtd(i.quantidade_kg)} kg`,
+                                ...alinharAgregados(t.itens, colunas).map((item, i) => ({
+                                  nome: item?.nome ?? colunas[i].familia,
+                                  valor: item ? `${fmtQtd(item.quantidade_kg)} kg` : "—",
                                   fundo: "bg-card",
-                                  cor: "text-muted-foreground",
+                                  cor: item ? "text-muted-foreground" : "text-muted-foreground/50",
                                 })),
                                 {
                                   nome: "Aditivo",
@@ -157,11 +163,13 @@ const StandardTracesPage = () => {
                                   cor: "text-amber-700",
                                 },
                               ].map((m, i) => (
-                                <div key={i} className={cn("flex min-w-0 flex-1 basis-24 flex-col justify-between px-3 py-1.5", m.fundo)}>
+                                <div key={i} className={cn("flex min-w-0 flex-col justify-between px-3 py-1.5", m.fundo)}>
                                   <dt className={cn("truncate text-[10px] font-semibold uppercase tracking-wide", m.cor)} title={m.nome}>
                                     {m.nome}
                                   </dt>
-                                  <dd className="text-sm font-semibold tabular-nums text-foreground">{m.valor}</dd>
+                                  <dd className={cn("text-sm font-semibold tabular-nums", m.valor === "—" ? "text-muted-foreground/50" : "text-foreground")}>
+                                    {m.valor}
+                                  </dd>
                                 </div>
                               ))}
                             </dl>
