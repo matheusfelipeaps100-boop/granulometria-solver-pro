@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,12 +7,10 @@ import { ChevronRight, Plus, Search } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { hasActionPermission } from "@/lib/permissions";
 import { useProducts } from "@/hooks/api/useProducts";
-import { useProductTraces, type ProductTrace } from "@/hooks/api/useProductTraces";
+import { useProductTraces } from "@/hooks/api/useProductTraces";
 import { TIPOS_ANALISE } from "@/lib/analysis-data";
 import { fmtReceita } from "@/lib/receita-laje";
 import { proporcaoTraco } from "@/lib/trace-catalog";
-import { TraceFormModal } from "@/components/traces/TraceFormModal";
-import { TraceDetailModal } from "@/components/traces/TraceDetailModal";
 
 const tipoLabel = (tipo: string) => TIPOS_ANALISE.find((t) => t.value === tipo)?.label ?? tipo;
 
@@ -19,17 +18,13 @@ const StandardTracesPage = () => {
   const { profile } = useAuth();
   const role = profile?.role ?? "LABORATORIO";
   const canCreate = hasActionPermission(role, "material:create");
-  const canDelete = hasActionPermission(role, "material:delete");
+  const navigate = useNavigate();
 
   const { products, isLoading: loadingProducts, error: productsError } = useProducts();
   const { traces, isLoading: loadingTraces, error: tracesError } = useProductTraces();
 
   const [search, setSearch] = useState("");
   const [tipo, setTipo] = useState("todos");
-  const [detailId, setDetailId] = useState<string | null>(null);
-  const [form, setForm] = useState<{ open: boolean; productId?: string; base?: ProductTrace | null }>({
-    open: false,
-  });
 
   const vigentes = new Map(traces.filter((t) => t.vigente).map((t) => [t.product_id, t]));
   // Produto inativo só aparece se já tiver traço, para o histórico não sumir
@@ -55,13 +50,7 @@ const StandardTracesPage = () => {
   const loading = loadingProducts || loadingTraces;
   const error = productsError || tracesError;
 
-  const openForm = (productId?: string, base?: ProductTrace | null) =>
-    setForm({
-      open: true,
-      productId,
-      // Observações são da versão, não passam para a próxima
-      base: base ? { ...base, observacoes: null } : null,
-    });
+  const novoTraco = (productId?: string) => navigate("/standard-traces/novo", { state: { productId } });
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 animate-fade-in">
@@ -74,7 +63,7 @@ const StandardTracesPage = () => {
           </p>
         </div>
         {canCreate && (
-          <Button className="gap-2" onClick={() => openForm()}>
+          <Button className="gap-2" onClick={() => novoTraco()}>
             <Plus className="h-4 w-4" />
             Novo traço
           </Button>
@@ -137,9 +126,8 @@ const StandardTracesPage = () => {
                   return (
                     <li key={p.id}>
                       {t ? (
-                        <button
-                          type="button"
-                          onClick={() => setDetailId(p.id)}
+                        <Link
+                          to={`/standard-traces/${p.id}`}
                           className="flex min-h-14 w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
                         >
                           {nome}
@@ -147,7 +135,7 @@ const StandardTracesPage = () => {
                             {["1", ...proporcaoTraco(t).map((v) => fmtReceita(v, 1))].join(" : ")}
                           </span>
                           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        </button>
+                        </Link>
                       ) : (
                         <div className="flex min-h-14 items-center gap-4 px-4 py-2">
                           {nome}
@@ -159,7 +147,7 @@ const StandardTracesPage = () => {
                               className="-mr-2 h-8 w-8 shrink-0"
                               aria-label={`Cadastrar traço de ${p.nome} ${p.dimensoes ?? ""}`}
                               title="Cadastrar traço"
-                              onClick={() => openForm(p.id)}
+                              onClick={() => novoTraco(p.id)}
                             >
                               <Plus className="h-4 w-4" />
                             </Button>
@@ -174,20 +162,6 @@ const StandardTracesPage = () => {
           ))}
         </div>
       )}
-
-      <TraceDetailModal
-        product={products.find((p) => p.id === detailId) ?? null}
-        onClose={() => setDetailId(null)}
-        canCreate={canCreate}
-        canDelete={canDelete}
-        onNewVersion={openForm}
-      />
-      <TraceFormModal
-        open={form.open}
-        onOpenChange={(open) => setForm((f) => ({ ...f, open }))}
-        productId={form.productId}
-        initial={form.base}
-      />
     </div>
   );
 };

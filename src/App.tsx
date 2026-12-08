@@ -12,6 +12,8 @@ import NewAnalysisPage from "./pages/NewAnalysisPage";
 import AnalysisDetailPage from "./pages/AnalysisDetailPage";
 import MaterialsPage from "./pages/MaterialsPage";
 import StandardTracesPage from "./pages/StandardTracesPage";
+import TraceProductPage from "./pages/TraceProductPage";
+import TraceEditorPage from "./pages/TraceEditorPage";
 import ProductionPage from "./pages/ProductionPage";
 import ProductionLajePage from "./pages/ProductionLajePage";
 import PistaMetricsPage from "./pages/PistaMetricsPage";
@@ -81,6 +83,16 @@ const App = () => (
             <Route path="/standard-traces" element={
               <ProtectedRoute allowedRoles={["ADMIN", "LABORATORIO"]}>
                 <StandardTracesPage />
+              </ProtectedRoute>
+            } />
+            <Route path="/standard-traces/novo" element={
+              <ProtectedRoute allowedRoles={["ADMIN", "LABORATORIO"]}>
+                <TraceEditorPage />
+              </ProtectedRoute>
+            } />
+            <Route path="/standard-traces/:productId" element={
+              <ProtectedRoute allowedRoles={["ADMIN", "LABORATORIO"]}>
+                <TraceProductPage />
               </ProtectedRoute>
             } />
             <Route path="/production" element={

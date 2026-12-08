@@ -15,7 +15,6 @@ import { FileText, Factory, Bookmark, CheckCircle2, Loader2, Printer } from "luc
 import { generateAnalysisPDF } from "@/lib/pdf-generator";
 import { generateAnalysisExcel } from "@/lib/excel-generator";
 import { ReleaseProductionModal } from "./ReleaseProductionModal";
-import { TraceFormModal } from "@/components/traces/TraceFormModal";
 import { useProducts } from "@/hooks/api/useProducts";
 import { analysisToTrace, findProductId } from "@/lib/trace-catalog";
 import { useAuth } from "@/hooks/useAuth";
@@ -46,7 +45,6 @@ export function StepResult({ data }: StepResultProps) {
   const { clearDraft } = useAnalysisDraftStore();
   const [generatingPdf, setGeneratingPdf] = useState(false);
   const [showReleaseModal, setShowReleaseModal] = useState(false);
-  const [showTraceModal, setShowTraceModal] = useState(false);
 
   // Busca preços atuais do banco — evita depender do snapshot do store
   const { materials: dbMaterials } = useMaterials();
@@ -469,7 +467,15 @@ export function StepResult({ data }: StepResultProps) {
           SALVAR PDF
         </Button>
         {canSaveTrace && (
-          <Button variant="outline" className="gap-2" onClick={() => setShowTraceModal(true)}>
+          <Button variant="outline" className="gap-2" onClick={() =>
+              navigate("/standard-traces/novo", {
+                state: {
+                  productId: findProductId(products, data),
+                  initial: analysisToTrace(data, dbMaterials.find((m) => m.id === data.aco_material_id)?.nome),
+                  origemAnalysisId: data.id,
+                },
+              })
+            }>
             <Bookmark className="h-4 w-4" />
             SALVAR NO CATÁLOGO
           </Button>
@@ -492,13 +498,6 @@ export function StepResult({ data }: StepResultProps) {
 
       {/* Modals */}
       <ReleaseProductionModal open={showReleaseModal} onOpenChange={setShowReleaseModal} data={data} />
-      <TraceFormModal
-        open={showTraceModal}
-        onOpenChange={setShowTraceModal}
-        productId={findProductId(products, data)}
-        initial={analysisToTrace(data, dbMaterials.find((m) => m.id === data.aco_material_id)?.nome)}
-        origemAnalysisId={data.id}
-      />
     </div>
   );
 }

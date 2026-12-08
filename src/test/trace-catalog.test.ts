@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { analysisToTrace, findProductId, proporcaoTraco, relacaoAguaCimento } from "@/lib/trace-catalog";
+import { analysisToTrace, findProductId, proporcaoTraco, relacaoAguaCimento, temGranulometria, traceToFormData } from "@/lib/trace-catalog";
 import type { AnalysisFormData } from "@/lib/analysis-data";
 
 const analise = {
@@ -21,7 +21,7 @@ describe("analysisToTrace", () => {
     expect(t.agua_litros).toBe(54.8);
     expect(t.volume_batelada_litros).toBe(550);
     expect(t.aditivo_ml).toBeNull();
-    expect(t.itens).toEqual([
+    expect(t.itens).toMatchObject([
       { material_id: "m1", nome: "Areia média", quantidade_kg: 520 },
       { material_id: "m2", nome: "Pó de pedra", quantidade_kg: 310.5 },
     ]);
@@ -62,5 +62,36 @@ describe("proporcaoTraco", () => {
 
   it("não calcula sem cimento", () => {
     expect(proporcaoTraco({ cimento_kg: 0, itens: [{ quantidade_kg: 320 }] })).toEqual([]);
+  });
+});
+
+describe("granulometria do traço", () => {
+  const comPeneiras = {
+    ...analise,
+    dna_selecionado: "dna1",
+    materiais_selecionados: [
+      { material_id: "m1", nome: "Areia", proporcao_kg: 300, densidade: 2.6, gradations: [{ sieve_id: 5, abertura_mm: 2.4, massa_retida: 120 }] },
+      { material_id: "m2", nome: "Pó", proporcao_kg: 100, gradations: [] },
+    ],
+  } as unknown as AnalysisFormData;
+
+  it("leva peneiras e DNA da análise e devolve para a tela de granulometria", () => {
+    const traco = analysisToTrace(comPeneiras);
+    expect(temGranulometria(traco.itens)).toBe(true);
+    const fd = traceToFormData(traco, "paver");
+    expect(fd.tipo_analise).toBe("paver");
+    expect(fd.dna_selecionado).toBe("dna1");
+    expect(fd.materiais_selecionados.map((m) => [m.proporcao_kg, m.proporcao_pct])).toEqual([[300, 0.75], [100, 0.25]]);
+    const areia = fd.materiais_selecionados[0];
+    expect(areia.densidade).toBe(2.6);
+    expect(areia.gradations.find((g) => g.sieve_id === 5)?.massa_retida).toBe(120);
+  });
+
+  it("preenche peneiras zeradas em traço antigo, sem granulometria", () => {
+    const antigo = [{ material_id: null, nome: "Brita", quantidade_kg: 80 }];
+    expect(temGranulometria(antigo)).toBe(false);
+    const fd = traceToFormData({ itens: antigo, dna_selecionado: null, limites_curva: null }, "paver");
+    expect(fd.materiais_selecionados[0].gradations.length).toBeGreaterThan(0);
+    expect(fd.materiais_selecionados[0].gradations.every((g) => g.massa_retida === 0)).toBe(true);
   });
 });
