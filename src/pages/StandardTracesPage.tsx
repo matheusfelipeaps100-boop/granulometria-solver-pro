@@ -10,10 +10,11 @@ import { useProducts } from "@/hooks/api/useProducts";
 import { useProductTraces } from "@/hooks/api/useProductTraces";
 import { TIPOS_ANALISE } from "@/lib/analysis-data";
 import { loadDrafts } from "@/lib/trace-draft";
-import { fmtReceita } from "@/lib/receita-laje";
-import { proporcaoTraco } from "@/lib/trace-catalog";
+import { cn } from "@/lib/utils";
 
 const tipoLabel = (tipo: string) => TIPOS_ANALISE.find((t) => t.value === tipo)?.label ?? tipo;
+
+const fmtKg = (v: number) => Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
 const StandardTracesPage = () => {
   const { profile } = useAuth();
@@ -130,15 +131,37 @@ const StandardTracesPage = () => {
                       {t ? (
                         <Link
                           to={`/standard-traces/${p.id}`}
-                          className="flex min-h-14 w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-left transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+                          className="flex w-full items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
                         >
-                          {nome}
-                          {canCreate && rascunhos[p.id] && (
-                            <span className="text-xs font-medium text-amber-700">Rascunho</span>
-                          )}
-                          <span className="text-sm font-medium tabular-nums text-foreground">
-                            {["1", ...proporcaoTraco(t).map((v) => fmtReceita(v, 1))].join(" : ")}
-                          </span>
+                          <div className="min-w-0 flex-1 space-y-2">
+                            <div className="flex items-center gap-3">
+                              {nome}
+                              {canCreate && rascunhos[p.id] && (
+                                <span className="text-xs font-medium text-amber-700">Rascunho</span>
+                              )}
+                            </div>
+                            <dl className="flex flex-wrap gap-2">
+                              {[
+                                { nome: "Cimento", kg: t.cimento_kg, cimento: true },
+                                ...t.itens.map((i) => ({ nome: i.nome, kg: i.quantidade_kg, cimento: false })),
+                              ].map((m, i) => (
+                                <div
+                                  key={i}
+                                  className={cn("min-w-24 rounded-md px-3 py-1.5", m.cimento ? "bg-primary/10" : "bg-muted/60")}
+                                >
+                                  <dt
+                                    className={cn(
+                                      "text-[11px] font-medium uppercase tracking-wide",
+                                      m.cimento ? "text-primary" : "text-muted-foreground",
+                                    )}
+                                  >
+                                    {m.nome}
+                                  </dt>
+                                  <dd className="text-sm font-semibold tabular-nums text-foreground">{fmtKg(m.kg)} kg</dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </div>
                           <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
                         </Link>
                       ) : (

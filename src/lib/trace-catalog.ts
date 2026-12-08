@@ -107,9 +107,3 @@ export function findProductId(
 
 export const relacaoAguaCimento = (t: { agua_litros: number | null; cimento_kg: number }) =>
   t.agua_litros && t.cimento_kg > 0 ? t.agua_litros / t.cimento_kg : null;
-
-/** Traço em massa relativo ao cimento (1 : x : y), um valor por agregado. */
-export const proporcaoTraco = (t: { cimento_kg: number; itens: Array<{ quantidade_kg: number }> }) => {
-  const cimento = Number(t.cimento_kg); // decimais podem vir do banco como texto
-  return cimento > 0 ? t.itens.map((i) => Number(i.quantidade_kg) / cimento) : [];
-};

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { analysisToTrace, findProductId, proporcaoTraco, relacaoAguaCimento, temGranulometria, traceToFormData } from "@/lib/trace-catalog";
+import { analysisToTrace, findProductId, relacaoAguaCimento, temGranulometria, traceToFormData } from "@/lib/trace-catalog";
 import type { AnalysisFormData } from "@/lib/analysis-data";
 
 const analise = {
@@ -52,16 +52,6 @@ describe("findProductId", () => {
     expect(findProductId(products, { produto_id: "", produto_nome: "Outro" })).toBe("");
     const repetidos = [...products, { id: "p3", nome: "Paver", dimensoes: null }];
     expect(findProductId(repetidos, { produto_id: "", produto_nome: "Paver" })).toBe("");
-  });
-});
-
-describe("proporcaoTraco", () => {
-  it("divide cada agregado pelo cimento", () => {
-    expect(proporcaoTraco({ cimento_kg: 100, itens: [{ quantidade_kg: 320 }, { quantidade_kg: 210 }] })).toEqual([3.2, 2.1]);
-  });
-
-  it("não calcula sem cimento", () => {
-    expect(proporcaoTraco({ cimento_kg: 0, itens: [{ quantidade_kg: 320 }] })).toEqual([]);
   });
 });
 
