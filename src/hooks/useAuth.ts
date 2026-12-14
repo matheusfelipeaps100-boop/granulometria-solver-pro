@@ -13,6 +13,7 @@ const ROLE_MAP: Record<string, UserRole> = {
   vendas:       "VENDAS",
   visualizador: "VENDAS",
   gerente:      "GERENTE",
+  rompimentos_laje: "ROMPIMENTOS_LAJE",
 
   // Novas chaves geradas pelo painel (Cadastrados pela EdgeFunction)
   ADMIN:        "ADMIN",
@@ -20,6 +21,7 @@ const ROLE_MAP: Record<string, UserRole> = {
   PRODUCAO:     "PRODUCAO",
   VENDAS:       "VENDAS",
   GERENTE:      "GERENTE",
+  ROMPIMENTOS_LAJE: "ROMPIMENTOS_LAJE",
 };
 
 export interface AuthProfile {

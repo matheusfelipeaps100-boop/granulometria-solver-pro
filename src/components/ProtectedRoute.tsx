@@ -37,6 +37,11 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
 
   const role = profile?.role ?? "LABORATORIO";
 
+  // Perfil restrito: a página inicial dele é a de rompimentos da laje
+  if (role === "ROMPIMENTOS_LAJE" && location.pathname === "/") {
+    return <Navigate to="/ruptures-laje" replace />;
+  }
+
   // Verifica permissão de role e rota
   const hasAccess =
     hasRoutePermission(role, location.pathname) &&

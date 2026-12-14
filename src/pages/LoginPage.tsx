@@ -14,6 +14,7 @@ const ROLE_HOME: Record<string, string> = {
   VENDAS: "/analyses",
   GERENTE: "/analyses",
   LABORATORIO: "/analyses",
+  ROMPIMENTOS_LAJE: "/ruptures-laje",
 };
 
 const LoginPage = () => {

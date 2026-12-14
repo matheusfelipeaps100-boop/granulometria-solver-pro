@@ -9,6 +9,7 @@ const ROLE_LABELS: Record<string, string> = {
   VENDAS: "Diretor",
   GERENTE: "Gerente",
   LABORATORIO: "Laboratório",
+  ROMPIMENTOS_LAJE: "Rompimentos Laje",
 };
 
 const ROLE_REDIRECTS: Record<string, string> = {
@@ -17,6 +18,7 @@ const ROLE_REDIRECTS: Record<string, string> = {
   VENDAS: "/analyses",
   GERENTE: "/analyses",
   LABORATORIO: "/analyses",
+  ROMPIMENTOS_LAJE: "/ruptures-laje",
 };
 
 const UnauthorizedPage = () => {

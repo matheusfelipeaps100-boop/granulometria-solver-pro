@@ -319,7 +319,7 @@ const RuptureDetailPage = () => {
   const { batch, schedule, analysis } = found;
 
   const isAdmin = profile?.role === "ADMIN";
-  const isViewOnlyRole = profile?.role === "VENDAS" || profile?.role === "GERENTE" || profile?.role === "PRODUCAO";
+  const isViewOnlyRole = profile?.role === "VENDAS" || profile?.role === "GERENTE" || profile?.role === "PRODUCAO" || profile?.role === "ROMPIMENTOS_LAJE";
   const isSemExpediente = schedule.status === 'sem_expediente';
   const isConcluido =
     schedule.status === 'concluido' ||

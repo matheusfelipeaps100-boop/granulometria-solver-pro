@@ -30,6 +30,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
   VENDAS: "Diretor",
   GERENTE: "Gerente",
   LABORATORIO: "Laboratório",
+  ROMPIMENTOS_LAJE: "Rompimentos Laje",
 };
 
 const ROLE_COLORS: Record<UserRole, string> = {
@@ -38,6 +39,7 @@ const ROLE_COLORS: Record<UserRole, string> = {
   VENDAS: "bg-emerald-500/15 text-emerald-700 border-emerald-200",
   GERENTE: "bg-amber-500/15 text-amber-700 border-amber-200",
   LABORATORIO: "bg-purple-500/15 text-purple-700 border-purple-200",
+  ROMPIMENTOS_LAJE: "bg-slate-500/15 text-slate-700 border-slate-200",
 };
 
 type FormState = {
@@ -310,6 +312,12 @@ export function UsersTab() {
                     <div className="flex flex-col">
                       <span className="font-bold">Gerente</span>
                       <span className="text-[10px] text-muted-foreground">Visualização de análises, produção e rompimentos</span>
+                    </div>
+                  </SelectItem>
+                  <SelectItem value="ROMPIMENTOS_LAJE">
+                    <div className="flex flex-col">
+                      <span className="font-bold">Rompimentos Laje</span>
+                      <span className="text-[10px] text-muted-foreground">Acesso somente à página de rompimentos da laje</span>
                     </div>
                   </SelectItem>
                 </SelectContent>

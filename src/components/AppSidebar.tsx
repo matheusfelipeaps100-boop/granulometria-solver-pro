@@ -42,7 +42,7 @@ const mainItems: NavItem[] = [
   { title: "Rompimentos Bloco/Paver", url: "/ruptures", icon: Hammer, allowedRoles: ["ADMIN", "PRODUCAO", "VENDAS", "GERENTE", "LABORATORIO"] },
   { title: "Análises Laje", url: "/analyses-laje", icon: FlaskConical, allowedRoles: ["ADMIN", "VENDAS", "GERENTE", "LABORATORIO"] },
   { title: "Produção Laje", url: "/production-laje", icon: Factory, allowedRoles: ["ADMIN", "PRODUCAO", "VENDAS", "GERENTE"] },
-  { title: "Rompimentos Laje", url: "/ruptures-laje", icon: Hammer, allowedRoles: ["ADMIN", "PRODUCAO", "VENDAS", "GERENTE", "LABORATORIO"] },
+  { title: "Rompimentos Laje", url: "/ruptures-laje", icon: Hammer, allowedRoles: ["ADMIN", "PRODUCAO", "VENDAS", "GERENTE", "LABORATORIO", "ROMPIMENTOS_LAJE"] },
   { title: "Catálogo de Traços", url: "/standard-traces", icon: Boxes, allowedRoles: ["ADMIN", "LABORATORIO"] },
   { title: "Granulometria", url: "/granulometria", icon: BarChart2, allowedRoles: ["ADMIN", "LABORATORIO", "GERENTE"] },
   { title: "Produtos", url: "/materials", icon: Package, allowedRoles: ["ADMIN", "LABORATORIO"] },
@@ -60,6 +60,7 @@ const ROLE_LABELS: Record<UserRole, string> = {
   VENDAS: "Diretor",
   GERENTE: "Gerente",
   LABORATORIO: "Laboratório",
+  ROMPIMENTOS_LAJE: "Rompimentos Laje",
 };
 
 export function AppSidebar() {

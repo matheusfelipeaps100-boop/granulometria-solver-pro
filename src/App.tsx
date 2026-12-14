@@ -116,12 +116,12 @@ const App = () => (
               </ProtectedRoute>
             } />
             <Route path="/ruptures-laje" element={
-              <ProtectedRoute allowedRoles={["ADMIN", "PRODUCAO", "VENDAS", "GERENTE", "LABORATORIO"]}>
+              <ProtectedRoute allowedRoles={["ADMIN", "PRODUCAO", "VENDAS", "GERENTE", "LABORATORIO", "ROMPIMENTOS_LAJE"]}>
                 <RupturesPage categoria="laje" />
               </ProtectedRoute>
             } />
             <Route path="/ruptures-laje/:scheduleId" element={
-              <ProtectedRoute allowedRoles={["ADMIN", "LABORATORIO", "PRODUCAO", "VENDAS", "GERENTE"]}>
+              <ProtectedRoute allowedRoles={["ADMIN", "LABORATORIO", "PRODUCAO", "VENDAS", "GERENTE", "ROMPIMENTOS_LAJE"]}>
                 <RuptureDetailPage />
               </ProtectedRoute>
             } />
