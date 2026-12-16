@@ -13,9 +13,13 @@ export function useRuptureSchedulesWithTests() {
   return useQuery({
     queryKey: ["rupture_schedules_with_tests", orgId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("rupture_schedules")
-        .select(`
+      // O Supabase devolve no máximo 1000 linhas por consulta: busca em páginas
+      const pagina = 1000;
+      const linhas: any[] = [];
+      for (let inicio = 0; ; inicio += pagina) {
+        const { data, error } = await supabase
+          .from("rupture_schedules")
+          .select(`
           *,
           batch:production_batches (
             id,
@@ -30,10 +34,14 @@ export function useRuptureSchedulesWithTests() {
             samples:rupture_samples (*)
           )
         `)
-        .order("data_prevista", { ascending: false });
+          .order("data_prevista", { ascending: false })
+          .order("id")
+          .range(inicio, inicio + pagina - 1);
 
-      if (error) throw error;
-      return data as any[];
+        if (error) throw error;
+        linhas.push(...data);
+        if (data.length < pagina) return linhas;
+      }
     },
     enabled: !!orgId,
   });

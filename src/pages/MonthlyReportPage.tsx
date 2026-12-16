@@ -195,10 +195,11 @@ function buildSummary(
   };
 }
 
-function ComparativoLinha({ label, atual, anterior }: { label: string; atual: number; anterior: number }) {
+function ComparativoLinha({ label, atual, anterior, menorMelhor = false }: { label: string; atual: number; anterior: number; menorMelhor?: boolean }) {
   const diff = atual - anterior;
   const Icon = diff > 0 ? TrendingUp : diff < 0 ? TrendingDown : Minus;
-  const color = diff > 0 ? "text-success" : diff < 0 ? "text-destructive" : "text-muted-foreground";
+  const melhorou = menorMelhor ? diff < 0 : diff > 0;
+  const color = diff === 0 ? "text-muted-foreground" : melhorou ? "text-success" : "text-destructive";
   return (
     <div className="flex items-center justify-between py-2 border-b last:border-0">
       <span className="text-sm text-muted-foreground">{label}</span>
@@ -550,7 +551,7 @@ const MonthlyReportPage = () => {
             <ComparativoLinha label="Análises" atual={summaryAtual.totalAnalises} anterior={summaryAnterior.totalAnalises} />
             <ComparativoLinha label="Ensaios de resistência" atual={summaryAtual.totalEnsaios} anterior={summaryAnterior.totalEnsaios} />
             <ComparativoLinha label="Conformes" atual={summaryAtual.conformes} anterior={summaryAnterior.conformes} />
-            <ComparativoLinha label="Não conformes" atual={summaryAtual.naoConformes} anterior={summaryAnterior.naoConformes} />
+            <ComparativoLinha label="Não conformes" atual={summaryAtual.naoConformes} anterior={summaryAnterior.naoConformes} menorMelhor />
           </CardContent>
         </Card>
 

@@ -73,10 +73,16 @@ const ReportsPage = () => {
           <h1 className="text-2xl font-bold text-foreground">Relatórios</h1>
           <p className="text-sm text-muted-foreground">Certificados de Qualidade e Controle Tecnológico</p>
         </div>
-        <Button variant="outline" className="gap-2" onClick={() => navigate("/reports/monthly")}>
-          <CalendarRange className="h-4 w-4" />
-          Relatório Mensal
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="gap-2" onClick={() => navigate("/reports/monthly")}>
+            <CalendarRange className="h-4 w-4" />
+            Relatório Mensal
+          </Button>
+          <Button variant="outline" className="gap-2" onClick={() => navigate("/reports/annual")}>
+            <CalendarRange className="h-4 w-4" />
+            Levantamento Anual
+          </Button>
+        </div>
       </div>
 
       <Card className="shadow-sm">

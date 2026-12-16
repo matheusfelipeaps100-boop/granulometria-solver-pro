@@ -24,6 +24,7 @@ import SettingsPage from "./pages/SettingsPage";
 import QualityReportPage from "./pages/QualityReportPage";
 import CostReportPage from "./pages/CostReportPage";
 import MonthlyReportPage from "./pages/MonthlyReportPage";
+import AnnualReportPage from "./pages/AnnualReportPage";
 import GranulometriaPage from "./pages/GranulometriaPage";
 import UnauthorizedPage from "./pages/UnauthorizedPage";
 import LoginPage from "./pages/LoginPage";
@@ -148,6 +149,11 @@ const App = () => (
             <Route path="/reports/monthly" element={
               <ProtectedRoute allowedRoles={["ADMIN", "GERENTE", "LABORATORIO"]}>
                 <MonthlyReportPage />
+              </ProtectedRoute>
+            } />
+            <Route path="/reports/annual" element={
+              <ProtectedRoute allowedRoles={["ADMIN", "GERENTE", "LABORATORIO"]}>
+                <AnnualReportPage />
               </ProtectedRoute>
             } />
             <Route path="/granulometria" element={
